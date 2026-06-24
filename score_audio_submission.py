@@ -54,16 +54,46 @@ ARTIFACT_PATTERNS = {
     ],
 }
 
-PARSER_PROMPT_TEMPLATE = """You are an OEQ response parser for the TRIDENT audio deepfake challenge.
 
-Your job is NOT to judge the audio. Your job is only to parse the submitted text response.
 
-Allowed audio artifacts:
-- Clipping: waveform saturation, harsh distortion, flattened peaks, clipped or saturated audio.
-- Hiss: persistent high-frequency broadband noise or hissing sound.
-- Buzz: low-frequency electrical hum, buzzing, humming, or periodic electrical noise.
-- Pops: short impulsive clicks, pops, bursts, or abrupt discontinuities.
-- Unnatural Prosody: abnormal rhythm, intonation, stress, pauses, monotone delivery, robotic or unnatural speaking style.
+PARSER_PROMPT_TEMPLATE = """You are an AI evaluation engine. Your task is to process an analysis of a digital image(`Analysis Text`) and determine which artifacts from a predefined list(`Artifact Definitions`) are present.
+
+Your evaluation must be based ** strictly ** on the definitions provided.
+
+Your output must be a valid JSON object suitable for automated parsing. Do not include any justifications, explanations, or any text other than the JSON output.
+
+---
+
+# **1. Analysis Text**
+
+{response}
+
+---
+
+# **2. Artifact Definitions**
+
+You must check for the presence of the following artifacts. An artifact is "True" ** only if ** the `Analysis Text` provides evidence that matches its specific `Definition`.
+
+* **Clipping**
+    * **Definition**: ["A harsh, fuzzy, or crackling sound that occurs when the audio is too loud for the system to handle."]
+* **Hiss**
+    * **Definition**: ["High-frequency static noise, often described as a shhhh sound."]
+* **Buzz**
+    * **Definition**: ["Low-frequency tone, typically caused by electrical interference."]
+* **Pops**
+    * **Definition**: ["Abrupt, short, and sharp sounds that interrupt the audio."]
+* **Unnatural Prosody**
+    * **Definition**: ["Speech often sound robotic, monotonous, or flat, lacking natural intonation."]
+
+---
+
+# **Begin Evaluation**
+
+Return JSON in this exact schema:
+{{
+  "label": "authentic|manipulated|unknown",
+  "artifacts": []
+}}
 
 Rules:
 1. Extract only artifacts that are explicitly mentioned or clearly described in the response.
@@ -71,18 +101,7 @@ Rules:
 3. Do not add artifacts just because they appear in the allowed list.
 4. If the response says no clear artifact is detected, return an empty artifact list.
 5. Map synonyms to the closest allowed artifact.
-6. Return valid JSON only. Do not include explanations.
-
-Task: {task_name}
-
-Response:
-{response}
-
-Return JSON in this exact schema:
-{{
-  "label": "authentic|manipulated|unknown",
-  "artifacts": []
-}}
+6. The label field should be "authentic" if the response indicates "Likely Authentic", "manipulated" if it indicates "Likely Manipulated", otherwise "unknown".
 """
 
 
